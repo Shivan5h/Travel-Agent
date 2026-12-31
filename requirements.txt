@@ -1,0 +1,11 @@
+# Lightweight dependencies for Vercel Serverless Python (< 250 MB limit).
+# Note: faster-whisper is excluded here; on Vercel, the UI automatically uses
+# the browser's Web Speech API (supports English + Hindi).
+fastapi>=0.115.0
+google-adk>=1.0.0
+openpyxl>=3.1.0
+pydantic-settings>=2.6.0
+pymongo>=4.10.0
+python-dotenv>=1.0.1
+python-multipart>=0.0.12
+tavily-python>=0.5.0

@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Travel Concierge</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-hover: #0d5e58;
+      --user-bg: #0f766e;
+      --bot-bg: #f1f5f9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .app {
+      width: 100%;
+      max-width: 780px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 40px);
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 650;
+    }
+    header span {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      font-size: 0.95rem;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-bg);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--bot-bg);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+      white-space: normal;
+    }
+    .msg.bot h2, .msg.bot h3, .msg.bot h4 {
+      margin: 10px 0 6px;
+      font-size: 1rem;
+      color: #0f172a;
+    }
+    .msg.bot h2:first-child, .msg.bot h3:first-child { margin-top: 0; }
+    .msg.bot p { margin: 6px 0; }
+    .msg.bot ul, .msg.bot ol { margin: 6px 0 8px 20px; padding: 0; }
+    .msg.bot li { margin: 3px 0; }
+    .msg.bot table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 0.88rem;
+      background: #ffffff;
+    }
+    .msg.bot th, .msg.bot td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    .msg.bot th { background: #e2e8f0; font-weight: 600; }
+    .attach-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 20px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .attach-bar.visible { display: flex; }
+    .rewrite-note {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+      font-style: italic;
+    }
+    form {
+      display: flex;
+      gap: 10px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--card);
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+    .btn-recording {
+      background: #dc2626;
+      color: #ffffff;
+    }
+    .btn-recording:hover:not(:disabled) { background: #b91c1c; }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .lang-select {
+      padding: 3px 6px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.8rem;
+      background: #ffffff;
+      color: var(--text);
+    }
+    .tts-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Travel Concierge</h1>
+      <div class="header-controls">
+        <select id="voice-lang" class="lang-select" title="Voice input & reply language">
+          <option value="en-US">English</option>
+          <option value="hi-IN">Hindi (हिन्दी)</option>
+          <option value="auto">Auto</option>
+        </select>
+        <label class="tts-toggle">
+          <input id="tts-enabled" type="checkbox" checked />
+          Speak replies
+        </label>
+        <button id="summary-btn" type="button" class="btn-secondary" title="Summarize current chat" style="padding: 4px 8px; font-size: 0.8rem;">Summary</button>
+        <button id="stop-tts-btn" type="button" class="btn-secondary" title="Stop speaking" style="padding: 4px 8px; font-size: 0.8rem;">Mute</button>
+        <span id="session-label">Session: new</span>
+      </div>
+    </header>
+    <div class="messages" id="messages">
+      <div class="msg bot">Hi! Type, use <strong>Talk</strong> (push-to-talk), or attach a photo / PDF / CSV / Excel / short video to plan your trip.</div>
+    </div>
+    <div id="attach-bar" class="attach-bar">
+      <span id="attach-name"></span>
+      <button id="clear-attach-btn" type="button" class="btn-secondary" style="padding: 2px 8px; font-size: 0.75rem;">Remove</button>
+    </div>
+    <form id="chat-form">
+      <input id="file-input" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.csv,.xlsx,.xlsm,.mp4,.webm" hidden />
+      <button id="attach-btn" type="button" class="btn-secondary" title="Attach photo, PDF, CSV, Excel, or video">Attach</button>
+      <button id="mic-btn" type="button" class="btn-secondary" title="Push to talk">Talk</button>
+      <input id="prompt" type="text" placeholder="e.g. Kyoto, or ask about an attached photo/PDF/Excel..." autocomplete="off" />
+      <button id="send-btn" type="submit">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById("chat-form");
+    const input = document.getElementById("prompt");
+    const sendBtn = document.getElementById("send-btn");
+    const micBtn = document.getElementById("mic-btn");
+    const stopTtsBtn = document.getElementById("stop-tts-btn");
+    const summaryBtn = document.getElementById("summary-btn");
+    const attachBtn = document.getElementById("attach-btn");
+    const fileInput = document.getElementById("file-input");
+    const attachBar = document.getElementById("attach-bar");
+    const attachName = document.getElementById("attach-name");
+    const clearAttachBtn = document.getElementById("clear-attach-btn");
+    const ttsEnabled = document.getElementById("tts-enabled");
+    const voiceLangSelect = document.getElementById("voice-lang");
+    const messages = document.getElementById("messages");
+    const sessionLabel = document.getElementById("session-label");
+
+    let sessionId = null;
+    const userId = "anonymous";
+    let audioCtx = null;
+    let mediaStream = null;
+    let scriptNode = null;
+    let sourceNode = null;
+    let pcmChunks = [];
+    let recordingSampleRate = 16000;
+    let isRecording = false;
+
+    function encodeWav(samples, sampleRate) {
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, samples.length * 2, true);
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        offset += 2;
+      }
+      return new Blob([buffer], { type: "audio/wav" });
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderMarkdown(md) {
+      const lines = escapeHtml(md || "").split("\n");
+      const out = [];
+      let inList = false;
+      let inTable = false;
+
+      const inlineFmt = (s) =>
+        s
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/`([^`]+)`/g, "<code>$1</code>");
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+
+        if (line.startsWith("|") && line.endsWith("|")) {
+          if (inList) { out.push("</ul>"); inList = false; }
+          if (/^\|[\s\-:|]+\|$/.test(line)) continue;
+          const cells = line.slice(1, -1).split("|").map((c) => c.trim());
+          if (!inTable) {
+            out.push("<table><thead><tr>" + cells.map((c) => `<th>${inlineFmt(c)}</th>`).join("") + "</tr></thead><tbody>");
+            inTable = true;
+          } else {
+            out.push("<tr>" + cells.map((c) => `<td>${inlineFmt(c)}</td>`).join("") + "</tr>");
+          }
+          continue;
+        } else if (inTable) {
+          out.push("</tbody></table>");
+          inTable = false;
+        }
+
+        if (/^#{2,4}\s+/.test(line)) {
+          if (inList) { out.push("</ul>"); inList = false; }
+          const level = Math.min(4, line.match(/^#+/)[0].length);
+          out.push(`<h${level}>${inlineFmt(line.replace(/^#+\s+/, ""))}</h${level}>`);
+        } else if (/^[-*]\s+/.test(line) || /^\d+\.\s+/.test(line)) {
+          if (!inList) { out.push("<ul>"); inList = true; }
+          out.push(`<li>${inlineFmt(line.replace(/^([-*]|\d+\.)\s+/, ""))}</li>`);
+        } else if (!line) {
+          if (inList) { out.push("</ul>"); inList = false; }
+        } else {
+          if (inList) { out.push("</ul>"); inList = false; }
+          out.push(`<p>${inlineFmt(line)}</p>`);
+        }
+      }
+      if (inList) out.push("</ul>");
+      if (inTable) out.push("</tbody></table>");
+      return out.join("");
+    }
+
+    let serverSttAvailable = true;
+    let activeRecognition = null;
+
+    fetch("/capabilities")
+      .then((r) => (r.ok ? r.json() : { server_stt: true }))
+      .then((cfg) => { serverSttAvailable = Boolean(cfg.server_stt); })
+      .catch(() => {});
+
+    function speakText(text) {
+      if (!ttsEnabled.checked || !("speechSynthesis" in window) || !text) return;
+      const plain = text.replace(/[#*`|>_-]+/g, " ").replace(/\s+/g, " ").trim();
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(plain);
+      const hasDevanagari = /[\u0900-\u097F]/.test(plain);
+      const selected = voiceLangSelect.value;
+      const targetLang = selected === "hi-IN" || hasDevanagari ? "hi-IN" : "en-US";
+      utterance.lang = targetLang;
+      const voices = window.speechSynthesis.getVoices();
+      const matchedVoice = voices.find((v) => v.lang.toLowerCase().startsWith(targetLang.slice(0, 2).toLowerCase()));
+      if (matchedVoice) utterance.voice = matchedVoice;
+      utterance.rate = 1.0;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    stopTtsBtn.addEventListener("click", () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    });
+
+    function setBotContent(el, text, rewriteNote = "") {
+      el.innerHTML = renderMarkdown(text);
+      if (rewriteNote) {
+        const note = document.createElement("div");
+        note.className = "rewrite-note";
+        note.textContent = rewriteNote;
+        el.appendChild(note);
+      }
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function addMessage(text, role, rewriteNote = "") {
+      const wrapper = document.createElement("div");
+      wrapper.className = `msg ${role}`;
+      if (role === "bot") {
+        setBotContent(wrapper, text, rewriteNote);
+      } else {
+        wrapper.textContent = text;
+        if (rewriteNote) {
+          const note = document.createElement("div");
+          note.className = "rewrite-note";
+          note.textContent = rewriteNote;
+          wrapper.appendChild(note);
+        }
+      }
+      messages.appendChild(wrapper);
+      messages.scrollTop = messages.scrollHeight;
+      return wrapper;
+    }
+
+    attachBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      const f = fileInput.files?.[0];
+      if (f) {
+        attachName.textContent = `Attached: ${f.name} (${Math.round(f.size / 1024)} KB)`;
+        attachBar.classList.add("visible");
+      } else {
+        attachBar.classList.remove("visible");
+      }
+    });
+    clearAttachBtn.addEventListener("click", () => {
+      fileInput.value = "";
+      attachBar.classList.remove("visible");
+    });
+
+    summaryBtn.addEventListener("click", async () => {
+      if (!sessionId) {
+        addMessage("Start a conversation first before summarizing.", "bot");
+        return;
+      }
+      setBusy(true);
+      const pending = addMessage("Summarizing session...", "bot");
+      try {
+        const res = await fetch("/session/summary", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId, session_id: sessionId }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        setBotContent(pending, data.summary);
+      } catch (err) {
+        setBotContent(pending, `Summary error: ${err.message}`);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    function setBusy(busy) {
+      sendBtn.disabled = busy;
+      micBtn.disabled = busy && !isRecording;
+    }
+
+    function startBrowserSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        addMessage("Browser SpeechRecognition is not supported here. Please type your message.", "bot");
+        return;
+      }
+      if (activeRecognition) {
+        activeRecognition.stop();
+        return;
+      }
+      const rec = new SpeechRec();
+      activeRecognition = rec;
+      rec.lang = voiceLangSelect.value === "hi-IN" ? "hi-IN" : "en-US";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      micBtn.textContent = "Listening...";
+      micBtn.classList.remove("btn-secondary");
+      micBtn.classList.add("btn-recording");
+
+      rec.onresult = (event) => {
+        const spoken = event.results?.[0]?.[0]?.transcript?.trim();
+        if (spoken) {
+          input.value = spoken;
+          form.requestSubmit();
+        }
+      };
+      rec.onerror = (event) => {
+        addMessage(`Voice recognition error: ${event.error}`, "bot");
+      };
+      rec.onend = () => {
+        activeRecognition = null;
+        micBtn.textContent = "Talk";
+        micBtn.classList.remove("btn-recording");
+        micBtn.classList.add("btn-secondary");
+      };
+      rec.start();
+    }
+
+    micBtn.addEventListener("click", async () => {
+      if (!serverSttAvailable) {
+        startBrowserSpeechRecognition();
+        return;
+      }
+      if (isRecording) {
+        isRecording = false;
+        micBtn.textContent = "Talk";
+        micBtn.classList.remove("btn-recording");
+        micBtn.classList.add("btn-secondary");
+
+        if (scriptNode) scriptNode.disconnect();
+        if (sourceNode) sourceNode.disconnect();
+        if (mediaStream) mediaStream.getTracks().forEach((t) => t.stop());
+        if (audioCtx) await audioCtx.close();
+
+        const totalLen = pcmChunks.reduce((acc, c) => acc + c.length, 0);
+        const merged = new Float32Array(totalLen);
+        let offset = 0;
+        let peak = 0;
+        for (const chunk of pcmChunks) {
+          merged.set(chunk, offset);
+          for (let i = 0; i < chunk.length; i++) {
+            const abs = Math.abs(chunk[i]);
+            if (abs > peak) peak = abs;
+          }
+          offset += chunk.length;
+        }
+
+        if (merged.length < recordingSampleRate * 0.4) {
+          addMessage("Recording too short — click Talk, speak for at least 1 second, then click Stop.", "bot");
+          return;
+        }
+
+        const trackLabel = mediaStream?.getAudioTracks?.()[0]?.label || "unknown mic";
+        if (peak < 0.0005) {
+          addMessage(
+            `No audio signal detected from "${trackLabel}" (peak=${peak.toFixed(5)}). Check that this mic is unmuted and selected in Windows/browser settings.`,
+            "bot"
+          );
+          return;
+        }
+
+        // Normalize quiet microphones so Whisper hears speech clearly
+        if (peak < 0.2) {
+          const gain = Math.min(10, 0.5 / peak);
+          for (let i = 0; i < merged.length; i++) {
+            merged[i] = Math.max(-1, Math.min(1, merged[i] * gain));
+          }
+        }
+
+        const wavBlob = encodeWav(merged, recordingSampleRate);
+        await sendVoiceClip(wavBlob, "recording.wav");
+        return;
+      }
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        recordingSampleRate = audioCtx.sampleRate;
+        pcmChunks = [];
+
+        sourceNode = audioCtx.createMediaStreamSource(mediaStream);
+        scriptNode = audioCtx.createScriptProcessor(4096, 1, 1);
+        scriptNode.onaudioprocess = (ev) => {
+          if (!isRecording) return;
+          pcmChunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
+        };
+
+        sourceNode.connect(scriptNode);
+        scriptNode.connect(audioCtx.destination);
+
+        isRecording = true;
+        micBtn.textContent = "Stop";
+        micBtn.classList.remove("btn-secondary");
+        micBtn.classList.add("btn-recording");
+      } catch (err) {
+        addMessage(`Microphone error: ${err.message}`, "bot");
+      }
+    });
+
+    async function sendVoiceClip(blob, filename = "recording.wav") {
+      setBusy(true);
+      const userMsg = addMessage("Transcribing audio...", "user");
+      const botMsg = addMessage("Waiting for response...", "bot");
+
+      try {
+        const formData = new FormData();
+        formData.append("audio", blob, filename);
+        formData.append("user_id", userId);
+        formData.append("language", voiceLangSelect.value);
+        if (sessionId) formData.append("session_id", sessionId);
+
+        const res = await fetch("/voice/chat", { method: "POST", body: formData });
+        if (!res.ok) {
+          const detail = await res.text();
+          throw new Error(`HTTP ${res.status}: ${detail}`);
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let streamedText = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const frames = buffer.split("\n\n");
+          buffer = frames.pop() || "";
+
+          for (const frame of frames) {
+            const lines = frame.split("\n");
+            let eventName = "message";
+            let dataStr = "";
+            for (const line of lines) {
+              if (line.startsWith("event:")) eventName = line.slice(6).trim();
+              if (line.startsWith("data:")) dataStr += line.slice(5).trim();
+            }
+            if (!dataStr) continue;
+            const payload = JSON.parse(dataStr);
+
+            if (eventName === "transcript") {
+              sessionId = payload.session_id;
+              sessionLabel.textContent = `Session: ${sessionId}`;
+              userMsg.textContent = payload.transcript;
+              if (payload.was_rewritten) {
+                const note = document.createElement("div");
+                note.className = "rewrite-note";
+                note.textContent = `Expanded short query -> "${payload.effective_query}"`;
+                userMsg.appendChild(note);
+              }
+              botMsg.textContent = "Thinking...";
+            } else if (eventName === "chunk") {
+              streamedText += (streamedText ? "\n" : "") + payload.text;
+              setBotContent(botMsg, streamedText);
+            } else if (eventName === "error") {
+              setBotContent(botMsg, payload.message || "Model temporarily unavailable.");
+            } else if (eventName === "done") {
+              const finalReply = payload.reply || streamedText || "(No response)";
+              setBotContent(botMsg, finalReply);
+              speakText(finalReply);
+            }
+          }
+        }
+      } catch (err) {
+        botMsg.textContent = `Voice error: ${err.message}`;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const message = input.value.trim();
+      const attachedFile = fileInput.files?.[0] || null;
+      if (!message && !attachedFile) return;
+
+      const displayPrompt = attachedFile
+        ? `${message || "Analyze attached file"} [${attachedFile.name}]`
+        : message;
+      addMessage(displayPrompt, "user");
+      input.value = "";
+      setBusy(true);
+
+      const pending = addMessage("Thinking...", "bot");
+
+      try {
+        let res;
+        if (attachedFile) {
+          const formData = new FormData();
+          formData.append("message", message || "Analyze this attached travel file and help me plan.");
+          formData.append("file", attachedFile);
+          formData.append("user_id", userId);
+          if (sessionId) formData.append("session_id", sessionId);
+          res = await fetch("/chat/upload", { method: "POST", body: formData });
+        } else {
+          res = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message, user_id: userId, session_id: sessionId }),
+          });
+        }
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+        const data = await res.json();
+
+        sessionId = data.session_id;
+        sessionLabel.textContent = `Session: ${sessionId}`;
+        const rewriteNote = data.was_rewritten
+          ? `Expanded short query -> "${data.effective_query}"`
+          : "";
+        setBotContent(pending, data.reply || "(No response)", rewriteNote);
+        speakText(data.reply || "");
+
+        if (attachedFile) {
+          fileInput.value = "";
+          attachBar.classList.remove("visible");
+        }
+      } catch (err) {
+        setBotContent(pending, `Error: ${err.message}`);
+      } finally {
+        setBusy(false);
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>

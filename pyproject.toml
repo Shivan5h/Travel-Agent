@@ -1,0 +1,33 @@
+[project]
+name = "travel-concierge"
+version = "0.1.0"
+description = "Initial Stage (v1) Travel Concierge agent built with Google ADK (Python)."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "google-adk>=1.0.0",
+    "openpyxl>=3.1.0",
+    "pydantic-settings>=2.6.0",
+    "pymongo>=4.10.0",
+    "python-dotenv>=1.0.1",
+    "python-multipart>=0.0.12",
+    "tavily-python>=0.5.0",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[project.optional-dependencies]
+voice = [
+    "faster-whisper>=1.1.0",
+]
+
+[project.scripts]
+travel-concierge = "travel_concierge.main:cli"
+travel-concierge-web = "travel_concierge.api:serve"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/travel_concierge"]
