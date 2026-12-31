@@ -161,3 +161,9 @@ This v1 layout intentionally avoids premature infrastructure while keeping clean
    - `logging_config.py` emits single-line JSON with `request_id`, `session_id`, and `user_id` to `stderr`, ready for CloudWatch Logs Insights filtering and tracing.
    - `voice/base.py` (`SpeechToText` Protocol) decouples STT from the FastAPI route: locally it uses `faster-whisper` (`VOICE_ENABLED=true`, `WHISPER_MODEL=base`), and on AWS it can be swapped for Amazon Transcribe or a GPU-backed Whisper service without changing the agent or UI.
    - Browser `speechSynthesis` handles TTS with zero server cost; if needed later, server-side audio can be added behind a `TextToSpeech` protocol (e.g., Google Cloud TTS or Amazon Polly).
+
+
+
+---
+
+WEB APP LINK- https://travel-agent-mu-lake.vercel.app/
